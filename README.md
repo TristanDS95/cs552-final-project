@@ -2,11 +2,20 @@
 
 Final project for CS/DS 552 (Generative AI), by Ivan Daunis, Sakshi Nikam and Tristan Sahagian.
 
-Single neurons in a language model often respond to several unrelated concepts, which makes them hard to read.
-We train sparse autoencoders (SAEs) on the hidden states of GPT-2 Small at layers 2, 6 and 10, and compare what their features reveal with what the raw neurons reveal.
-We then use causal tracing to find which hidden states GPT-2 actually uses to recall a fact ("Berlin is the capital of" -> "Germany").
+**Goal:** find how GPT-2 Small stores facts.
+Single neurons mix unrelated concepts, so we train sparse autoencoders (SAEs) to split hidden states into cleaner features and compare them with raw neurons.
 
-See [RESULTS.md](RESULTS.md) for the findings.
+## Steps
+
+1. **SAE at layer 6.** Trained on WikiText-2, after fixing early problems such as the first token dominating every feature.
+   Topic features (countries, chemicals, surnames) were much cleaner than raw neurons.
+2. **Topic test sentences.** Our first sentences picked up grammar instead of topic, so we rewrote them as 20 grammar-balanced sentences per topic.
+3. **Layers 2, 6 and 10.** SAE features beat raw neurons at every layer, and what they fire on seemed to shift with depth.
+4. **Causal tracing.** Scrambling the city in "*City* is the capital of" shows GPT-2 holds the fact on the city name until about layer 8, then moves it to "of".
+
+**Next:** check which SAE features are active at those spots, and test whether removing a feature changes the answer.
+
+See [RESULTS.md](RESULTS.md) for details.
 
 ## Files
 
