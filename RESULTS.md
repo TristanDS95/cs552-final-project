@@ -1,0 +1,92 @@
+# Results
+
+## 1. Sparse autoencoders on GPT-2 Small
+
+Each SAE maps a 768-number hidden state to 2,048 features and back, with an L1 penalty (weight lambda) that keeps most features off.
+It was trained for 10 epochs on about 2.26M tokens of WikiText-2.
+
+### How well each SAE works
+
+| | Layer 2 | Layer 6 | Layer 10 |
+|---|---|---|---|
+| lambda (sparsity penalty) | 0.0025 | 0.005 | 0.009 |
+| Variance of the hidden states explained | 0.867 | 0.771 | 0.756 |
+| Active features per token (of 2,048) | 47.5 (2.3%) | 53.6 (2.6%) | 64.5 (3.2%) |
+
+Deeper layers are harder to reconstruct.
+Lambda was raised with depth because the hidden states grow larger in later layers.
+
+![Layer metrics](results/fig_layer_metrics.png)
+
+### SAE features versus raw neurons
+
+For each of four topics (geography, science, people, sports), we picked the two SAE features and the two raw neurons that fire most strongly on that topic's test sentences.
+We then counted by hand how many of each unit's 10 strongest examples in WikiText-2 fit the topic.
+
+| Average on-topic examples (of 10) | Layer 2 | Layer 6 | Layer 10 |
+|---|---|---|---|
+| Top-2 SAE features | 8.6 | 10.0 | 10.0 |
+| Top-2 raw neurons | 3.9 | 4.5 | 3.0 |
+
+Examples of layer 6 SAE features:
+
+| Feature | Fires on |
+|---|---|
+| 757 | country names (Germany, China, Japan) |
+| 93 | seas and large regions (Pacific, Gulf, Sinai) |
+| 1320 | chemicals (chlorine, cadmium, sulfide) |
+| 1104 | molecular biology (proteins, receptors, neurons) |
+| 29 | famous surnames (Churchill, Messi, Federer) |
+| 381 | scoring (goal, goals, scored) |
+
+Most raw neurons mix unrelated tokens.
+For example, raw neuron 67 fires on some country names but also on the "C" in "degrees C".
+
+### What the features fire on changes with depth
+
+- **Layer 2:** several features track one word ("coast", "water", "his").
+- **Layer 6:** features fire on the topical word itself, such as a country or a chemical.
+- **Layer 10:** half the features fire on the words around an entity instead, such as "of" in "the coast of".
+
+We treat this as a hypothesis: it rests on one SAE per layer and on how the top features were picked.
+
+![Layer categories](results/fig_layer_categories.png)
+
+## 2. Causal tracing
+
+We give GPT-2 the prompt "*City* is the capital of" and add noise to the city's input, so the model no longer knows which city it is.
+We then paste back one hidden state from the normal run, for one word at one layer, and measure how much of the correct country's probability comes back.
+21 of 40 capitals were kept: the ones where GPT-2's top answer is the correct country.
+
+### One prompt: "Berlin is the capital of"
+
+| Run | P(Germany) |
+|---|---|
+| Normal | 0.52 |
+| Noise on "Berlin" | 0.004 |
+| Noise, then "lin" pasted back at layer 2 | 0.21 |
+
+![Berlin trace](results/berlin_trace.png)
+
+### Average over 21 prompts
+
+Score: share of the lost probability that comes back (0 = none, 1 = all).
+
+![Average trace](results/average_trace.png)
+
+- **Last piece of the city name, layers 1-8:** about 0.4 at layers 1-2, fading to 0 by layer 12.
+  GPT-2 works out which city it read here.
+- **The last word, "of", layers 9-12:** rises from layer 9 to 1.0 at layer 12.
+  The answer has moved here, ready to be said.
+- **"is", "the", "capital":** near 0.
+- **Earlier city pieces** (such as "Ber" in "Berlin"): 0.05, since the first piece alone does not identify the city.
+
+The fact is handed from the city to "of" around layers 9-11.
+Two squares score high by construction and are not findings: "of" at layer 12 is GPT-2's final state for the answer, and the city piece at layer 1 directly undoes the noise.
+
+## Limitations
+
+- The on-topic counts are made by hand, and some are judgment calls.
+- The SAE results are correlational: they show what features fire on, not whether GPT-2 uses them.
+- The test sentences are not perfectly balanced across topics ("coast", "water" and "his" recur within single topics), which may explain some layer 2 features.
+- Causal tracing used one prompt wording and 21 prompts, and repairs whole hidden states, without separating the attention and MLP parts.

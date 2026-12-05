@@ -1,0 +1,12 @@
+# Data and model weights (recreated by the steps in README.md)
+wikitext2_train.txt
+*.pt
+
+# Run logs and generated tables
+runs/
+results/*.csv
+
+# Python and editor clutter
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
