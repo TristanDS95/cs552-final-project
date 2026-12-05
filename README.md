@@ -18,6 +18,7 @@ See [RESULTS.md](RESULTS.md) for the findings.
 | `build_layer_comparison.py` | Builds the layer comparison figures from the numbers recorded in the training logs |
 | `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, explained step by step |
 | `results/` | Key figures |
+| `report/` | The final report (`finalproject.tex`) and the figures it uses; upload the folder to Overleaf to compile it |
 
 Model weights (`sae_layer*.pt`) and the WikiText-2 data are not included.
 They are recreated by the steps below.

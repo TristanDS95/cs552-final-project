@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{placeins}
+
+\title{Final Project -- Generative AI (CS/DS 552)}
+
+\author{
+\begin{tabular}{ccc}
+  \textbf{Ivan Daunis} &
+  \textbf{Sakshi Nikam} &
+  \textbf{Tristan Sahagian}
+\end{tabular}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\subsection*{Problem Statement}
+As we move toward more general and super-intelligent AI systems, a critical open question remains: \textit{how is knowledge actually represented and stored inside these models?} While we can observe what models output, we have limited understanding of where and how specific facts and concepts are encoded in their internal representations. This project aims to develop a framework for visualizing how information ``resides'' within a generative model, contributing to our understanding of model interpretability and the foundations of general intelligence.
+
+How is knowledge represented inside a language model? Single neurons are often \emph{polysemantic} (they respond to several unrelated concepts), so reading them directly is unreliable. We train a sparse autoencoder (SAE) on a transformer's hidden states and compare what its features reveal against what the raw neurons reveal.
+
+% \textbf{Stretch goal:} Use causal tracing to verify that identified features causally influence the model's output when intervened upon.
+
+\subsection*{Method}
+\begin{itemize}
+    \item \textbf{Model and data:} GPT-2 Small, residual stream after block 6 of 12 ($d=768$). WikiText-2 train, cleaned of tokenization artifacts and cut into 141{,}423 half-overlapping windows of 32 tokens (stride 16, about 2.26M tokens). The first token of each window is excluded: GPT-2 gives it activations tens of times larger than other tokens, which otherwise dominated every feature.
+    \item \textbf{SAE:} $768 \rightarrow 2048 \rightarrow 768$ with ReLU. Loss $=\text{MSE} + \lambda\,\lVert z\rVert_1$ with $\lambda = 0.005$; decoder columns are renormalized to unit length after each step so the penalty cannot be avoided by rescaling. Adam, learning rate $10^{-3}$, batch size 32, 10 epochs.
+    \item \textbf{Analysis:} A ``raw neuron'' is one dimension of the residual stream. For each unit (SAE feature or raw neuron), we list its 10 strongest activations over about 1{,}000 windows spread across the corpus. To target factual categories, we wrote a test set of 20 sentences per category (geography, science, people, sports) and score each unit by how much more strongly it fires on sentences from one category than on the others. The sentences are balanced across categories in length, tense and use of common function words (``is'', ``a'', ``the'', ``and''), so a unit cannot score well by tracking grammar. For each category we take the top two SAE features and top two raw neurons and count by hand how many of their ten strongest corpus activations fit the category.
+\end{itemize}
+
+\subsection*{Results}
+\textbf{Training.} On average 53.6 of 2048 features (2.6\%) are active per token, and the SAE explains 77.1\% of the variance of the hidden states. Training converges within about 5 epochs (Figure~\ref{fig:training}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\linewidth]{training_history.png}
+\caption{SAE training: reconstruction loss, fraction of features active per token, total loss, and the two loss components.}
+\label{fig:training}
+\end{figure}
+
+\textbf{Most frequent features are grammatical.} The features with the highest average activation are clean but syntactic: sentence-final periods (255), sentence-initial ``The'' (21), and closing parentheses (1231). Each feature is off on most tokens and fires strongly on a few (Figure~\ref{fig:features}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\linewidth]{feature_activations.png}
+\caption{Activations of the 10 most active SAE features (rows) over the tokens of three sample windows (columns).}
+\label{fig:features}
+\end{figure}
+
+\textbf{Knowledge features.} For each category, the top two SAE features all have a clear theme. They are compared below with the top two raw neurons for the same category (``Match'' = top-10 examples whose token or immediate context fits the category, counted by hand).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccp{4.8cm}cc@{}}
+\toprule
+ & \multicolumn{3}{c}{SAE feature} & \multicolumn{2}{c}{Raw neuron} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Category & ID & Match & Fires on & ID & Match \\
+\midrule
+Geography & 757  & 10/10 & countries and regions (Germany, China, Europe) & 67  & 6/10 \\
+Geography & 93   & 10/10 & seas and regions (Pacific, Antarctic) & 57  & 3/10 \\
+Science   & 1320 & 10/10 & chemicals (chlorine, cadmium, sulfide) & 738 & 4/10 \\
+Science   & 1104 & 10/10 & molecular biology (proteins, receptors, cells) & 517 & 3/10 \\
+People    & 29   & 10/10 & famous surnames (Churchill, Messi, Federer) & 659 & 9/10$^{*}$ \\
+People    & 1467 & 10/10$^{*}$ & first piece of a surname & 641 & 0/10 \\
+Sports    & 140  & 9/10  & ``win/won'' in competitions & 500 & 5/10 \\
+Sports    & 381  & 10/10 & scoring (goal, goals, scored) & 412 & 4/10 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+{\footnotesize $^{*}$Name fragments (first letters of a surname), not specific people.}
+\end{table}
+
+\textbf{Raw neurons are mostly mixed.} The most active raw neuron (447) is large on nearly every token, and its top tokens are unrelated (``historians'', ``Twins'', ``poem'', ``rebellion''). Among the category-selective raw neurons, only neuron 659 is clean, and it tracks name fragments (9/10). The others fit their category in 0--6 of 10 examples: neuron 67 tracks geography only partly and also fires on the ``C'' in ``$^\circ$C'' (6/10); the best sports neuron (500) fits in 5 of 10 examples (``Aberdeen'', ``round'', ``goals'', ``slam'', ``Olympic'') but also fires on ``coup'' and ``majority''; and the second people neuron (641) fits in none. All eight SAE features fit their category in 9--10 of 10 examples. Figure~\ref{fig:raw_vs_sae} shows the difference on the same tokens: raw neurons are active on nearly every token, while SAE features are sparse.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.55\linewidth]{raw_vs_sae.png}
+\caption{Same tokens, two views. Top: the 20 most active raw neurons of layer 6. Bottom: the 15 most active SAE features.}
+\label{fig:raw_vs_sae}
+\end{figure}
+
+\clearpage
+\subsection*{Layer Comparison}
+
+We trained two additional separate SAEs on the residual stream after transformer blocks 2 and 10 of GPT-2 Small. All settings were the same as in the layer 6 experiment except for the sparsity weight $\lambda$. As depth increases, the residual stream grows in magnitude due to added output. To maintain comparable feature sparsity for each SAE, $\lambda$ was lower at layer 2 (0.0025) and higher at layer 10 (0.009), giving 2.3--3.2\% of features active per token across the three SAEs. Reconstruction also gets harder with depth: variance explained falls from 0.867 at layer 2 to 0.756 at layer 10. SAE features still beat raw neurons at every layer. Full details are shown in Table~\ref{tab:layer_comparison}. The layer 6 values come from a separate analysis run of the same SAE, so the top-two units and match counts differ slightly from the layer 6 table above.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Layer 2 & Layer 6 & Layer 10 \\
+\midrule
+$\lambda$ & 0.0025 & 0.005 & 0.009 \\
+Variance explained & \textbf{0.867} & 0.771 & 0.756 \\
+Active features per token (of 2048) & 47.5 (2.3\%) & 53.6 (2.6\%) & 64.5 (3.2\%) \\
+On-topic examples, top-2 SAE features & 8.6/10 & 10.0/10 & 10.0/10 \\
+On-topic examples, top-2 raw neurons & 3.9/10 & 4.5/10 & 3.0/10 \\
+\bottomrule
+\end{tabular}
+\caption{SAE comparison across layers. On-topic examples are averaged over the top-2 units in each of the four categories.}
+\label{tab:layer_comparison}
+\end{table}
+
+We ran the category search on four topics (geography, science, people, sports) at each layer SAE using the newly grammar-balanced test sentences for each category. The top two features per category (8 per layer) were kept and each was checked against its 10 strongest tokens in the corpus. What these top features fire on changes depending on the depth of SAE (Figure~\ref{fig:layer_categories}).
+
+A general pattern we observed was layer 2 saw more feature firings around singular detector words like ``coast'' for geography (3 of 8 features).  It often fired on basic identifier like the pronoun ``his'' for the People category. Concept features such as country names also exist at this layer. Layer 6 always fired on the topical word itself, like chemical names for science. In this layer, the People sentences fired on surnames and famous people, instead of pronouns. Half of the layer 10 features (4 of 8) also fire on entities. The other four fire on the word around an entity (immediately before or after). For example, in the sentence ``lies off the coast of'', layer 2 may fire on ``coast'' where layer 10 would fire on ``of''. These ``of'' activations always occur after a topical noun word, not just any usage. This pattern suggests a general trend toward contextual meaning beyond the individual token meaning. This is an expected pattern and may mean that the transformer network is gathering increasingly more context before the maximum firing occurs, although the trend may depend on how features are selected (see Conclusion).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig_layer_categories.png}
+\caption{Left: how many of the 10 strongest corpus tokens fit the category, averaged over the top-2 SAE features and top-2 raw neurons in each of four categories. Right: what the eight category-selective SAE features fire on at each layer. The one off-topic feature at layer 2 fires on number words (``five'', ``six'').}
+\label{fig:layer_categories}
+\end{figure}
+
+\FloatBarrier
+\subsection*{Conclusion}
+
+In one layer of GPT-2, the top two SAE features for each factual category (geography, science, people, sports) each track a single concept or name fragment, fitting 9--10 of 10 examples. The best raw neurons for the same categories fit 0--6 of 10, except one name-fragment neuron (9/10). The same holds across layers: at layers 2, 6 and 10, SAE features fit their category in 8.6, 10.0 and 10.0 of 10 examples on average, against 3.9, 4.5 and 3.0 for raw neurons. This supports the answer to what the SAE gains over inspecting raw activations directly, within the limits below. Reconstruction gets harder with depth (variance explained 0.867, 0.771 and 0.756). What the top features fire on also shifts with depth, from single words (layer 2) to topical words (layer 6) to the context around them (layer 10). This shift rests on one SAE per layer and may depend on how features are selected, so we treat it as a hypothesis.
+
+\subsection*{Limitations and Next Steps}
+\begin{itemize}
+    % \item Successfully train a sparse autoencoder that extracts interpretable features from hidden states
+    % \item Identify at least 3--5 distinct ``knowledge neurons'' that consistently activate for specific factual categories
+    % \item Produce a visualization (e.g., layer-by-layer heatmaps or feature activation maps) showing how information flows through the model's layers
+    \item An earlier, smaller test set (8 sentences per category) made three units track grammar instead of topic: SAE features 950 (``is'') and 311 (``a'') and 110 (verbs ending in ``-s''). Rewriting it as 20 grammar-balanced sentences per category removed them. Match counts are made by hand, and some are judgment calls (e.g.\ raw neurons 412 and 517).
+    \item The new test sentences are still not perfectly balanced: ``coast'', ``water'' and ``his'' recur in geography, science and people sentences, and number words in sports. This may explain some of the word-level features at layer 2, and a few test words also appear among the features' top corpus examples.
+    \item The comparison is not perfectly even: the SAE offers 2{,}048 candidate units against 768 raw dimensions, and we inspect only the top two per category. The SAE also leaves 22.9\% of the variance of the hidden states unexplained.
+    \item \textbf{Next steps.} Results are correlational. To effectively test whether these key features affect prediction, our next step is to conduct feature ablation. This will help us measure a feature's contribution at its layer: during the forward pass, we subtract the feature's activation times its decoder direction from the residual stream, then measure the drop in probability of the correct next token (for example, ``France'' after ``The Eiffel Tower is in the country of''), compared with ablating randomly chosen features.
+
+\end{itemize}
+
+\end{document}
