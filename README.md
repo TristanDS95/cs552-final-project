@@ -25,7 +25,7 @@ See [RESULTS.md](RESULTS.md) for details.
 | `layer_comparison_SAE.py` | Trains an SAE on one GPT-2 layer and prints its top features, raw-neuron comparisons and category-selective units |
 | `test_sentences.py` | The 80 test sentences (20 each for geography, science, people and sports) used to find category-selective units |
 | `build_layer_comparison.py` | Builds the layer comparison figures from the numbers recorded in the training logs |
-| `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, explained step by step |
+| `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, then which SAE features sit at the traced spots, explained step by step |
 | `results/` | Key figures |
 | `report/` | The final report (`finalproject.tex`) and the figures it uses; upload the folder to Overleaf to compile it |
 
@@ -71,6 +71,7 @@ Run every command from this folder.
    ```
 
 4. Open `causal_tracing.ipynb` and run all cells.
-   It needs only GPT-2, not the SAEs, and takes about a minute on a laptop CPU.
+   Part 1 (causal tracing) needs only GPT-2. Part 2 needs the SAEs from step 2 and `wikitext2_train.txt`.
+   The whole notebook takes about 2 minutes on a laptop CPU.
 
 Tested with torch 2.11, transformers 4.57, numpy 2.1 and matplotlib 3.10.
