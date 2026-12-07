@@ -108,10 +108,30 @@ The strongest feature is not always the one GPT-2 uses most.
 - **"of" (layer 10): features shared by every city.** Features 340 and 1496 cost 32% and 23% on average, across nearly all cities. Feature 1037 matters only for the three Nordic capitals.
 - **The report's geography features:** 757 and 10 are among the least important at the city name (switching them off slightly helps), while 1496 ranks second of 178 at "of".
 
+## 4. SAE features versus raw neurons
+
+At the same three spots, we also switched off raw neurons, setting each to its average value over WikiText-2 (setting them to 0 would break GPT-2, since a few neurons are large on every word).
+For each city we switched off its 1, 3 and 10 most important units together and measured the share of the answer lost.
+
+![SAE versus neurons](results/sae_vs_neurons.png)
+
+| Spot | 1 SAE feature | 1 neuron | 3 SAE features | 3 neurons | 10 SAE features | 10 neurons |
+|---|---|---|---|---|---|---|
+| City piece, layer 2 | 26% | 11% | 42% | 25% | 62% | 51% |
+| City piece, layer 6 | 23% | 16% | 37% | 27% | 56% | 49% |
+| "of", layer 10 | 37% | 15% | 73% | 33% | 91% | 66% |
+
+- A few SAE features carry more of the fact than the same number of neurons at every spot. The best single SAE feature beats the best single neuron in 17, 16 and 20 of 21 cities.
+- The gap is largest at "of" (layer 10), where the SAE is ahead in all 21 cities for 3 and 10 units.
+- The gap shrinks as more units are switched off, so the SAE's advantage is concentration: the fact sits in fewer units.
+
+This gives cause-and-effect support to the claim in section 1, which rested on what units fire on.
+
 ## Limitations
 
 - The on-topic counts are made by hand, and some are judgment calls.
 - The topic results in section 1 are correlational: they show what features fire on, not whether GPT-2 uses them.
+- SAE features and neurons make different edits (a direction versus a single number), so section 4 compares each method's own units, not edits of equal size.
 - Switching off a feature at one spot can miss information GPT-2 also gets from other words, and "answer lost" does not separate "which country" from "a place name comes next".
 - The test sentences are not perfectly balanced across topics ("coast", "water" and "his" recur within single topics), which may explain some layer 2 features.
 - Causal tracing used one prompt wording and 21 prompts, and repairs whole hidden states, without separating the attention and MLP parts.
