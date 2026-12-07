@@ -75,4 +75,7 @@ Run every command from this folder.
    Part 1 (causal tracing) needs only GPT-2. Parts 2 and 3 need the included SAEs and `wikitext2_train.txt` from step 1.
    The whole notebook takes about 15 minutes on a laptop CPU.
 
-Tested with torch 2.11, transformers 4.57, numpy 2.1 and matplotlib 3.10.
+Tested with two setups, which give the same results:
+
+- torch 2.11, transformers 4.57, numpy 2.1 and matplotlib 3.10
+- torch 2.15, transformers 5.27, numpy 2.5 and matplotlib 3.11 (a fresh `pip install -r requirements.txt`)
