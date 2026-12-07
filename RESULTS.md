@@ -84,9 +84,34 @@ Score: share of the lost probability that comes back (0 = none, 1 = all).
 The fact is handed from the city to "of" around layers 9-11.
 Two squares score high by construction and are not findings: "of" at layer 12 is GPT-2's final state for the answer, and the city piece at layer 1 directly undoes the noise.
 
+## 3. Switching off SAE features
+
+At the three spots where causal tracing found the fact and we have an SAE (the last city piece at layers 2 and 6, and "of" at layer 10), we switched off one SAE feature at a time and measured the share of the correct country's probability lost.
+Switching off a feature subtracts its strength times its direction from the hidden state and leaves everything else as it was.
+
+### One prompt: "Berlin is the capital of"
+
+| Spot | Most important feature | Answer lost | Strongest feature | Answer lost |
+|---|---|---|---|---|
+| City piece, layer 2 | 955 | 15% | 955 | 15% |
+| City piece, layer 6 | 1170 | 33% | 1146 | 11% |
+| "of", layer 10 | 340 | 36% | 190 | 22% |
+
+The strongest feature is not always the one GPT-2 uses most.
+
+### All 21 prompts
+
+![SAE ablation](results/sae_ablation.png)
+
+- **Only a few features matter.** Per city, 4 to 7 features cost more than 5% of the answer, out of 59 to 138 active.
+- **City name (layers 2 and 6): features for single cities.** Feature 338 costs 93% of Paris's answer, 386 costs 78% of Caracas's and 678 costs 59% of Hanoi's. Each matters for one city only.
+- **"of" (layer 10): features shared by every city.** Features 340 and 1496 cost 32% and 23% on average, across nearly all cities. Feature 1037 matters only for the three Nordic capitals.
+- **The report's geography features:** 757 and 10 are among the least important at the city name (switching them off slightly helps), while 1496 ranks second of 178 at "of".
+
 ## Limitations
 
 - The on-topic counts are made by hand, and some are judgment calls.
-- The SAE results are correlational: they show what features fire on, not whether GPT-2 uses them.
+- The topic results in section 1 are correlational: they show what features fire on, not whether GPT-2 uses them.
+- Switching off a feature at one spot can miss information GPT-2 also gets from other words, and "answer lost" does not separate "which country" from "a place name comes next".
 - The test sentences are not perfectly balanced across topics ("coast", "water" and "his" recur within single topics), which may explain some layer 2 features.
 - Causal tracing used one prompt wording and 21 prompts, and repairs whole hidden states, without separating the attention and MLP parts.

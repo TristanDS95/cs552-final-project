@@ -12,8 +12,7 @@ Single neurons mix unrelated concepts, so we train sparse autoencoders (SAEs) to
 2. **Topic test sentences.** Our first sentences picked up grammar instead of topic, so we rewrote them as 20 grammar-balanced sentences per topic.
 3. **Layers 2, 6 and 10.** SAE features beat raw neurons at every layer, and what they fire on seemed to shift with depth.
 4. **Causal tracing.** Scrambling the city in "*City* is the capital of" shows GPT-2 holds the fact on the city name until about layer 8, then moves it to "of".
-
-**Next:** test whether switching off an SAE feature at those spots changes the answer.
+5. **Switching off SAE features.** At those spots, only a few features matter: single-city features at the city name, and features shared by every city at "of".
 
 See [RESULTS.md](RESULTS.md) for details.
 
@@ -25,7 +24,7 @@ See [RESULTS.md](RESULTS.md) for details.
 | `layer_comparison_SAE.py` | Trains an SAE on one GPT-2 layer and prints its top features, raw-neuron comparisons and category-selective units |
 | `test_sentences.py` | The 80 test sentences (20 each for geography, science, people and sports) used to find category-selective units |
 | `build_layer_comparison.py` | Builds the layer comparison figures from the numbers recorded in the training logs |
-| `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, explained step by step |
+| `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, then which SAE features GPT-2 uses at the traced spots, explained step by step |
 | `results/` | Key figures |
 | `report/` | The final report (`finalproject.tex`) and the figures it uses; upload the folder to Overleaf to compile it |
 
@@ -71,6 +70,7 @@ Run every command from this folder.
    ```
 
 4. Open `causal_tracing.ipynb` and run all cells.
-   It needs only GPT-2 and runs on a laptop CPU.
+   Part 1 (causal tracing) needs only GPT-2. Part 2 needs the SAEs from step 2.
+   The whole notebook takes about 3 minutes on a laptop CPU.
 
 Tested with torch 2.11, transformers 4.57, numpy 2.1 and matplotlib 3.10.
