@@ -26,11 +26,11 @@ See [RESULTS.md](RESULTS.md) for details.
 | `test_sentences.py` | The 80 test sentences (20 each for geography, science, people and sports) used to find category-selective units |
 | `build_layer_comparison.py` | Builds the layer comparison figures from the numbers recorded in the training logs |
 | `causal_tracing.ipynb` | Causal tracing on GPT-2 Small, then which SAE features GPT-2 uses at the traced spots and how they compare with raw neurons, explained step by step |
+| `sae_layer2.pt`, `sae_layer6.pt`, `sae_layer10.pt` | The trained SAEs used for every result in this repo (about 13 MB each) |
 | `results/` | Key figures |
 | `report/` | The final report (`finalproject.tex`) and the figures it uses; upload the folder to Overleaf to compile it |
 
-Model weights (`sae_layer*.pt`) and the WikiText-2 data are not included.
-They are recreated by the steps below.
+The WikiText-2 training text is not included; step 1 below downloads it.
 
 ## Setup
 
@@ -52,9 +52,10 @@ Run every command from this folder.
    python download_wiki.py
    ```
 
-2. Train an SAE and analyze it, once per layer.
-   Each run saves `sae_layer<N>.pt` and writes its full log to `runs/layer_<NN>/results.txt`.
-   If the `.pt` file already exists, training is skipped and the saved SAE is analyzed.
+2. Analyze each SAE, once per layer.
+   Each run writes its full log to `runs/layer_<NN>/results.txt`.
+   The trained SAEs are included, so training is skipped and the saved SAE is analyzed.
+   To retrain one from scratch, delete its `sae_layer<N>.pt` first; the new SAE will differ slightly from ours.
 
    ```bash
    python layer_comparison_SAE.py --layer 2 --lam 0.0025
@@ -71,7 +72,7 @@ Run every command from this folder.
    ```
 
 4. Open `causal_tracing.ipynb` and run all cells.
-   Part 1 (causal tracing) needs only GPT-2. Parts 2 and 3 need the SAEs from step 2 and `wikitext2_train.txt`.
+   Part 1 (causal tracing) needs only GPT-2. Parts 2 and 3 need the included SAEs and `wikitext2_train.txt` from step 1.
    The whole notebook takes about 15 minutes on a laptop CPU.
 
 Tested with torch 2.11, transformers 4.57, numpy 2.1 and matplotlib 3.10.
