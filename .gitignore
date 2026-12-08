@@ -1,6 +1,5 @@
-# Data and model weights (recreated by the steps in README.md)
+# Training text (recreated by download_wiki.py)
 wikitext2_train.txt
-*.pt
 
 # Run logs and generated tables
 runs/

@@ -91,13 +91,16 @@ Switching off a feature subtracts its strength times its direction from the hidd
 
 ### One prompt: "Berlin is the capital of"
 
-| Spot | Most important feature | Answer lost | Strongest feature | Answer lost |
-|---|---|---|---|---|
-| City piece, layer 2 | 955 | 15% | 955 | 15% |
-| City piece, layer 6 | 1170 | 33% | 1146 | 11% |
-| "of", layer 10 | 340 | 36% | 190 | 22% |
+We switched off each active feature on its own and ranked the features by answer lost.
+The table compares the top feature by answer lost with the strongest feature (highest activation).
 
-The strongest feature is not always the one GPT-2 uses most.
+| Spot | Top feature by answer lost | Answer lost | Its strength rank | Strongest feature | Its answer lost |
+|---|---|---|---|---|---|
+| City piece, layer 2 | 955 | 15% | 1 of 120 | 955 | 15% |
+| City piece, layer 6 | 1170 | 33% | 2 of 110 | 1146 | 11% |
+| "of", layer 10 | 340 | 36% | 4 of 52 | 190 | 22% |
+
+The features GPT-2 uses are among the strong ones, but the strongest feature is not always the one it uses most.
 
 ### All 21 prompts
 
