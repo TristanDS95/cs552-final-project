@@ -130,6 +130,48 @@ For each city we switched off its 1, 3 and 10 most important units together and 
 
 This gives cause-and-effect support to the claim in section 1, which rested on what units fire on.
 
+## 5. Following a feature's impact
+
+Switching off an SAE feature does not remove anything GPT-2 sees directly.
+GPT-2 only sees the feature's impact: its strength (from the SAE encoder) times its direction (a column of the SAE decoder), a change spread across all 768 numbers of one hidden state.
+`build_impact_figures.py` shows this impact with real values.
+
+### Where the impact comes from
+
+For Berlin at "of", layer 10, the most important feature is 340, with strength 15.7.
+Its impact has length 15.7, about 11% of the hidden state's length (147), and changes 760 of its 768 numbers.
+The part of the hidden state the SAE does not rebuild (length 55) stays in.
+
+![Where the impact comes from](results/impact_where_from.png)
+
+### Following each edit through layers 11 and 12
+
+| Edit at "of", layer 10 | Size of the change: layer 10, 11, 12 | P(Germany) |
+|---|---|---|
+| Neuron 393 set to its usual value | 7.2, 12.1, 15.0 | 52% to 45% |
+| Impact of SAE feature 340 removed | 15.7, 21.2, 28.3 | 52% to 33% |
+| Random direction of the same size removed | 15.7, 18.4, 19.6 | 52% to 48% |
+
+GPT-2's last two layers enlarge and reshape the change from removing feature 340, while a random change of the same size mostly passes through.
+This is one example.
+
+![Impact through layers](results/impact_through_layers.png)
+
+### All 21 cities
+
+For each city and spot, we compared the top SAE feature with a random direction of the same size (average of 10) and with the top neuron.
+
+| Spot | Top SAE feature | Random direction, same size | Top neuron |
+|---|---|---|---|
+| City piece, layer 2 | 26% | 3% | 11% |
+| City piece, layer 6 | 23% | 3% | 16% |
+| "of", layer 10 | 37% | 2% | 15% |
+
+- A random change as large as a feature's impact removes almost none of the answer, so the effect comes from the feature's direction, not from the size of the edit.
+- Neuron edits are usually smaller than feature edits (most clearly at "of"), yet they remove more of the answer than random changes of a larger size.
+
+![All cities](results/impact_all_cities.png)
+
 ## Limitations
 
 - The on-topic counts are made by hand, and some are judgment calls.
